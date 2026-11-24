@@ -6,7 +6,8 @@ your images are never uploaded.
 
 ## See it
 
-**1. Review:** pink areas are what will be covered. Everything on the left is a setting you can change by hand.
+**1. Review (Advanced mode):** pink areas are what will be covered. Everything on the left is a setting you can
+change by hand. (Easy mode is simpler: open or paste, and it is covered, saved and copied for you.)
 
 ![The Review view: pink boxes show what will be covered, with the settings panel on the left](docs/screenshot-review.png)
 
@@ -28,7 +29,9 @@ yourself (blue). Here the contact details were switched to a solid blue box.
 3. Open the extracted folder and **double-click `Start redacteasy.bat`**.
 4. **First time only:** a window asks to download a few free components (about 100 MB; it needs about
    300 MB of disk space). Click **Download and continue** and wait a few minutes. It happens once.
-5. In the window that opens, click **Try the demo** to see how it works, or **Open images...** to use your own.
+5. The window opens in **Easy mode**. Type the client names to hide (if any), then click **Open images...** or
+   take a screenshot (Windows key + Shift + S) and click **Paste**. The picture is covered, saved and copied to
+   your clipboard for you. **Try the demo** (Help menu) shows it on a made-up board first.
 
 **You need Python 3.9 or newer.** If you don't have it, `Start redacteasy.bat` tells you and offers to open
 the download page ([python.org](https://www.python.org/downloads/windows/)). Install it, leave **"py launcher"**
@@ -52,25 +55,46 @@ you trust this project, and read the source first (it is all here, plain text).
 
 ## How to use it
 
-1. **Open images** (Ctrl+O) - PNG, JPG, WEBP or BMP.
-2. **Names tab:** type the client names to hide, one per line (companies, brands, people, project names).
-   Emails, links, phone numbers, @handles, QR codes and so on are found automatically.
-3. **Review view:** pink areas will be covered.
+There are two modes. Switch with **Easy / Advanced** at the top of the window; redacteasy remembers your choice.
+
+### Easy mode (the default): open it, and it's done
+1. Type the **client names** to hide, one per line (companies, brands, people). Emails, links, phone numbers,
+   @handles and QR codes are found automatically. Your names are saved by themselves.
+2. **Open images** (Ctrl+O), or take a screenshot with Windows key + Shift + S and click **Paste** (Ctrl+V).
+3. That's it: the picture is covered, **saved** to `redacteasy-out` in your user folder, and **copied to your
+   clipboard**, ready to paste into a chat, email or document. Look at the picture before you share it.
+
+The only other options: **Blur** or **Solid box** (and a colour for the box), and two tick boxes to save a picture
+and/or copy it. If the picture is wrong, **Adjust in Advanced mode** opens it there. Changed a setting afterwards?
+Press **Save + copy again**.
+
+### Advanced mode: every setting, and you stay in control
+1. **Open images** (Ctrl+O) or **Paste** (Ctrl+V). PNG, JPG, WEBP or BMP.
+2. **Review view:** pink areas will be covered.
    - **Click** a pink area to leave it visible (a wrong guess).
    - **Drag** on the picture to cover something yourself. **Right-click** your own area to remove it.
-4. **Result view:** the finished picture. **Look at it closely** - automatic text reading can miss things.
-5. **Export this image** (Ctrl+E). The picture is saved in `redacteasy-out` in your user folder
-   (Help > Open the output folder). The original is never changed.
-6. **Rules > Save rules** keeps your names and settings for next time; they load automatically.
+3. **Result view:** the finished picture. **Look at it closely** - automatic text reading can miss things.
+4. **Export this image** (Ctrl+E) saves it; **Copy to clipboard** (Ctrl+Shift+C) copies it.
+5. **Rules > Save rules** keeps your names and settings for next time; they load automatically.
 
-Settings you can change (left panel): blur, pixelate or a solid **colour box**; blur strength; box colour;
-what to look for; your own patterns; fixed areas that are always covered; logos to find.
+The settings are in tabs on the left: how things look (blur, pixelate, or a solid colour box), what to look for,
+your names, your own patterns, fixed areas, and logos. **Only the settings that apply are shown**: for example the
+box colour appears only when something is set to a solid box, and blur strength only when something is blurred.
+
+### Saving never renames behind your back
+If a picture with that name already exists, redacteasy asks: **Replace it**, **Save with a different name...**, or
+**Cancel** (when saving several: also **Skip this one** and **Replace all**). It never adds numbers to your file
+names by itself.
 
 ## Is it private?
 
 Yes. Everything happens on your computer. The OCR models are inside the downloaded package, so reading
 text works offline. The one-time setup only downloads software from pypi.org; no image or setting is sent
 anywhere. Exported pictures carry no hidden metadata (location, camera, etc.).
+
+Two things worth knowing about the clipboard: a screenshot you take sits on the Windows clipboard (and in
+clipboard history, Win+V, if you switched it on) until something replaces it, and the finished picture is put there
+when you copy it. Clear the history if the original must not linger.
 
 Your rules (they may contain real client names) are saved in `.redacteasy` in your user folder, never in
 this app folder. If you export or save into a folder that syncs to the cloud (Google Drive, OneDrive,
