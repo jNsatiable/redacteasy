@@ -1,4 +1,4 @@
-# Starter rules. The GUI saves YOUR rules to  ~/.redacteasy/rules.yaml  (Rules > Save rules)
+# Starter rules. The GUI saves YOUR rules to  ~/.redacteasy/rules.yaml  (the ⋯ menu > Save rules)
 # and loads them automatically next time. This starter stays generic on purpose.
 
 # --- Look ---------------------------------------------------------------------------------
@@ -29,7 +29,7 @@ detect:
                         # default; untick it if a screenshot is mostly one big picture you want to keep.
 
 # Names that identify a client: companies, brands, people, project codenames. Add yours in the
-# Names tab (or here). Case-insensitive; terms under 4 characters match whole words only.
+# Names section (or here). Case-insensitive; terms under 4 characters match whole words only.
 terms: []
 
 # Your own regexes. Plain string = redact just the match.
@@ -45,5 +45,5 @@ allow: []
 # Fixed screen areas that are always covered. Values <= 1.0 are fractions of the image.
 regions: []
 
-# Logos / avatars to find and cover (add them in the Logos tab).
+# Logos / avatars to find and cover (add them in the Logos section).
 images: []

@@ -11,21 +11,30 @@ your images are never uploaded.
 
 ## See it
 
-**1. Review (Advanced mode):** pink areas are what will be covered. Everything on the left is a setting you can
-change by hand. (Easy mode is simpler: open or paste, and it is covered, saved and copied for you.)
+**Easy mode:** open or paste a screenshot, and it is covered, saved and copied to your clipboard. It looks like a
+phone app, and it is the default.
 
-![The Review view: pink boxes show what will be covered, with the settings panel on the left](docs/screenshot-review.png)
+<p align="center">
+  <img src="docs/screenshot-easy.png" alt="Easy mode: the covered picture, a green 'Saved, copied to the clipboard' message, and big Open and Paste buttons" width="300">
+</p>
+
+**Advanced mode:** every setting, with a live preview.
+
+**1. Review:** pink areas are what will be covered. The settings are in the sections on the left.
+
+![Advanced mode, Review: pink boxes show what will be covered, with the settings on the left](docs/screenshot-review.png)
 
 **2. Adjust:** click a pink area to leave it visible (it turns into a dashed outline), or drag to cover something
-yourself (blue). Here the contact details were switched to a solid blue box.
+yourself (blue). Here the contact details were switched to a solid blue box, which is why the **Box colour**
+setting appeared. (Settings only show when they apply.)
 
 ![Adjusting: one area left visible, one drawn by hand, the look changed in the settings](docs/screenshot-adjust.png)
 
-**3. Result:** the finished picture, ready to export.
+**3. Result:** the finished picture, ready to export or copy.
 
-![The Result view: names, links, emails, phone numbers and logos blurred](docs/screenshot-result.png)
+![Advanced mode, Result: names, links, emails, phone numbers and logos blurred](docs/screenshot-result.png)
 
-*(These show a made-up board with fictional clients. It comes with the app: Help > Try the demo.)*
+*(These show a made-up board with fictional clients. It comes with the app: ⋯ menu > Try the demo.)*
 
 ## Quick start (Windows)
 
@@ -36,7 +45,7 @@ yourself (blue). Here the contact details were switched to a solid blue box.
    300 MB of disk space). Click **Download and continue** and wait a few minutes. It happens once.
 5. The window opens in **Easy mode**. Type the client names to hide (if any), then click **Open images...** or
    take a screenshot (Windows key + Shift + S) and click **Paste**. The picture is covered, saved and copied to
-   your clipboard for you. **Try the demo** (Help menu) shows it on a made-up board first.
+   your clipboard for you. **Try the demo** (in the ⋯ menu) shows it on a made-up board first.
 
 **You need Python 3.9 or newer.** If you don't have it, `Start redacteasy.bat` tells you and offers to open
 the download page ([python.org](https://www.python.org/downloads/windows/)). Install it, leave **"py launcher"**
@@ -81,9 +90,9 @@ Press **Save + copy again**.
    - **Drag** on the picture to cover something yourself. **Right-click** your own area to remove it.
 3. **Result view:** the finished picture. **Look at it closely** - automatic text reading can miss things.
 4. **Export this image** (Ctrl+E) saves it; **Copy to clipboard** (Ctrl+Shift+C) copies it.
-5. **Rules > Save rules** keeps your names and settings for next time; they load automatically.
+5. **⋯ menu > Save rules** keeps your names and settings for next time; they load automatically.
 
-The settings are in tabs on the left: how things look (blur, pixelate, or a solid colour box), what to look for,
+The settings are in sections on the left (tap a title to open it): how things look (blur, pixelate, or a solid colour box), what to look for,
 your names, your own patterns, fixed areas, and logos. **Only the settings that apply are shown**: for example the
 box colour appears only when something is set to a solid box, and blur strength only when something is blurred.
 
@@ -115,11 +124,11 @@ Dropbox ...), redacteasy warns you first.
 | "Windows is missing a Microsoft component" | Click Yes to open the download page for the free *Visual C++ Redistributable*, install it, and start again. |
 | "Your Python was installed without Tk" | Run the Python installer again, choose **Modify**, and tick **tcl/tk and IDLE**. |
 | Some small text isn't found | Left panel > Look > raise **OCR scale** to 2.0, or drag a box over it yourself. |
-| A real name wasn't covered | Add it in the **Names** tab. If the text is blurry or tiny, drag a box over it. |
+| A real name wasn't covered | Add it in the **Names** box (Easy) or section (Advanced). If the text is blurry or tiny, drag a box over it. |
 | Something else | Details are saved in `%LOCALAPPDATA%\redacteasy\last-error.txt`. |
 
 **It is not perfect.** Reading text from pictures can miss or misread things, so always check the Result view
-before you share anything. A solid box is more foolproof than blur for tiny text (Look tab).
+before you share anything. A solid box is more foolproof than blur for tiny text (the Look section in Advanced mode).
 
 ## Uninstall
 
@@ -158,6 +167,8 @@ redacteasy shot.png --blur-strength 0.4 --action box
 - **Rules lookup:** `-c FILE`, else `$REDACTEASY_RULES`, else `~/.redacteasy/rules.yaml`, else `app/rules.yaml`.
 - **`--review`** writes your ORIGINAL screenshots next to the output, so the command line refuses to do it
   inside a cloud-synced folder (`--allow-synced` overrides). The GUI never writes them.
+- **Look and feel:** `app/redacteasy_ui.py` (CustomTkinter: rounded cards, an iOS-style switch, the popover menu).
+  The behaviour lives in `app/redacteasy_gui.py`; the UI module only builds widgets.
 - **Tests:** `python app/launcher.pyw -c app/samples/sample_rules.yaml --selftest OUTDIR app/samples/kanban.png`
   drives the real GUI end to end and screenshots it. `python app/make_sample.py` rebuilds the fictional demo board.
 - Tested on Windows 11 with Python 3.11. Newer Pythons should work (the libraries publish wheels for 3.12-3.14)

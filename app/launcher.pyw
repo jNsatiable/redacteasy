@@ -24,7 +24,7 @@ import webbrowser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PACKAGES = ["rapidocr", "onnxruntime", "pillow", "PyYAML"]     # numpy, opencv, shapely ... come with these
+PACKAGES = ["rapidocr", "onnxruntime", "pillow", "PyYAML", "customtkinter"]   # numpy, opencv ... come with these
 MIN_PY = (3, 9)
 VCREDIST = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
 PYTHON_DL = "https://www.python.org/downloads/windows/"
@@ -72,7 +72,7 @@ def probe():
     except ImportError as e:
         return False, "tk", str(e)
     try:
-        for m in ("numpy", "cv2", "PIL", "yaml", "onnxruntime"):
+        for m in ("numpy", "cv2", "PIL", "yaml", "onnxruntime", "customtkinter"):
             importlib.import_module(m)
         try:
             importlib.import_module("rapidocr")
@@ -155,35 +155,65 @@ def advice(out: str) -> str:
 # --------------------------------------------------------------------------- first-run window
 
 def setup_window() -> bool:
-    """Ask once, then download. Returns True if the libraries were installed."""
+    """Ask once, then download. Returns True if the libraries were installed.
+    Plain Tk on purpose (the prettier toolkit is one of the things being installed), in the app's colours."""
     import tkinter as tk
     from tkinter import ttk
+    BG, CARD, NAVY, MUTED = "#F3F4F8", "#FFFFFF", "#1C2535", "#6B7280"
+    PINK, PINK_D, FIELD, TRACK, BORDER = "#FF2D78", "#E5206A", "#F6F7FB", "#D9DCE6", "#E7E9F0"
     root = tk.Tk()
     root.title("redacteasy - one-time setup")
-    root.geometry("660x470")
+    root.configure(bg=BG)
+    root.geometry("780x680")
     root.resizable(False, False)
+    try:
+        root.iconbitmap(default=str(HERE / "assets" / "redacteasy.ico"))
+    except Exception:  # noqa: BLE001
+        pass
     state = {"ok": False, "out": ""}
     q: queue.Queue = queue.Queue()
+    face = "Segoe UI"
 
-    ttk.Label(root, text="One-time setup", font=("Segoe UI", 15, "bold")).pack(anchor="w", padx=18, pady=(16, 4))
-    ttk.Label(root, wraplength=620, justify="left", text=(
+    card = tk.Frame(root, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
+    card.pack(fill="both", expand=True, padx=18, pady=18)
+    tk.Label(card, text="One-time setup", font=(face, 18, "bold"), bg=CARD, fg=NAVY).pack(anchor="w", padx=24, pady=(22, 4))
+    tk.Label(card, bg=CARD, fg=MUTED, font=(face, 10), wraplength=640, justify="left", text=(
         "redacteasy reads the text in your screenshots with a free OCR engine. It needs to download a few "
         "components from the Python Package Index (pypi.org): a download of about 100 MB, which takes about "
         "300 MB on disk. This happens once.\n\n"
-        f"  •  They are saved in a private folder:\n      {LIBS}\n"
-        "  •  Nothing else on your computer is changed.\n"
-        "  •  Your images are never uploaded - this only downloads software.\n\n"
-        "It takes a few minutes. Press the button to continue.")).pack(anchor="w", padx=18)
-    box = ttk.Frame(root)
-    log = tk.Text(box, height=9, wrap="word", font=("Consolas", 9), state="disabled", background="#f6f6f6")
-    sb = ttk.Scrollbar(box, command=log.yview)
+        f"  \u2022  They are saved in a private folder:\n      {LIBS}\n"
+        "  \u2022  Nothing else on your computer is changed.\n"
+        "  \u2022  Your images are never uploaded - this only downloads software.\n\n"
+        "It takes a few minutes. Press the button to continue.")).pack(anchor="w", padx=24)
+
+    box = tk.Frame(card, bg=FIELD, highlightthickness=1, highlightbackground=BORDER)
+    log = tk.Text(box, height=8, wrap="word", font=("Consolas", 9), state="disabled", bg=FIELD, fg=NAVY, relief="flat",
+                  bd=0, highlightthickness=0)
+    sb = tk.Scrollbar(box, command=log.yview)
     log.configure(yscrollcommand=sb.set)
-    log.pack(side="left", fill="both", expand=True)
+    log.pack(side="left", fill="both", expand=True, padx=8, pady=6)
     sb.pack(side="right", fill="y")
-    prog = ttk.Progressbar(root, mode="indeterminate")
-    status = ttk.Label(root, text="", wraplength=620, justify="left")
-    bar = ttk.Frame(root)
-    bar.pack(side="bottom", fill="x", padx=18, pady=14)
+    style = ttk.Style(root)
+    try:
+        style.theme_use("clam")
+    except tk.TclError:
+        pass
+    style.configure("Pink.Horizontal.TProgressbar", troughcolor=TRACK, background=PINK, bordercolor=CARD,
+                    lightcolor=PINK, darkcolor=PINK, thickness=6)
+    prog = ttk.Progressbar(card, mode="indeterminate", style="Pink.Horizontal.TProgressbar")
+    status = tk.Label(card, text="", bg=CARD, fg=NAVY, font=(face, 10), wraplength=640, justify="left")
+    bar = tk.Frame(card, bg=CARD)
+    bar.pack(side="bottom", fill="x", padx=22, pady=(8, 20))
+
+    def button(parent, text, kind):
+        primary = kind == "primary"
+        b = tk.Button(parent, text=text, font=(face, 11, "bold"), relief="flat", bd=0, cursor="hand2", padx=18, pady=10,
+                      bg=PINK if primary else CARD, fg="white" if primary else NAVY,
+                      activebackground=PINK_D if primary else "#EEF0F6", activeforeground="white" if primary else NAVY,
+                      highlightthickness=0 if primary else 1, highlightbackground=BORDER)
+        b.bind("<Enter>", lambda e: b.configure(bg=PINK_D if primary else "#EEF0F6") if str(b["state"]) == "normal" else None)
+        b.bind("<Leave>", lambda e: b.configure(bg=PINK if primary else CARD))
+        return b
 
     def append(line):
         log.configure(state="normal")
@@ -208,21 +238,21 @@ def setup_window() -> bool:
         prog.stop()
         prog.pack_forget()
         if state["ok"]:
-            status.configure(text="Done! Starting redacteasy...")
+            status.configure(text="Done! Starting redacteasy...", fg="#15803D")
             root.after(900, root.destroy)
         else:
             write_log(state["out"])
-            status.configure(text=advice(state["out"]) + f"\n\n(Full details were saved to {LOG})")
+            status.configure(text=advice(state["out"]) + f"\n\n(Full details were saved to {LOG})", fg="#B91C1C")
             btn_start.configure(text="Try again", state="normal")
             btn_close.configure(text="Close", state="normal")
 
     def start():
         btn_start.configure(state="disabled")
         btn_close.configure(state="disabled")
-        box.pack(fill="both", expand=True, padx=18, pady=(10, 4))
-        prog.pack(fill="x", padx=18, pady=(2, 2))
-        status.pack(anchor="w", padx=18)
-        status.configure(text="Downloading... (you can leave this window open and wait)")
+        box.pack(fill="both", expand=True, padx=24, pady=(12, 6))
+        prog.pack(fill="x", padx=24, pady=(2, 4))
+        status.pack(anchor="w", padx=24)
+        status.configure(text="Downloading... (you can leave this window open and wait)", fg=NAVY)
         prog.start(14)
         append("Installing into " + str(LIBS))
 
@@ -235,10 +265,12 @@ def setup_window() -> bool:
         threading.Thread(target=work, daemon=True).start()
         root.after(120, poll)
 
-    btn_start = ttk.Button(bar, text="Download and continue", command=start)
+    btn_start = button(bar, "Download and continue", "primary")
+    btn_start.configure(command=start)
     btn_start.pack(side="right")
-    btn_close = ttk.Button(bar, text="Cancel", command=root.destroy)
-    btn_close.pack(side="right", padx=8)
+    btn_close = button(bar, "Cancel", "secondary")
+    btn_close.configure(command=root.destroy)
+    btn_close.pack(side="right", padx=10)
     root.mainloop()
     return state["ok"]
 
@@ -249,6 +281,11 @@ def main(argv: list[str]) -> int:
     try:                                     # crisp windows on high-DPI screens
         import ctypes
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:  # noqa: BLE001
+        pass
+    try:                                   # own taskbar identity, so the taskbar shows OUR icon (not python's)
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("redacteasy.app")
     except Exception:  # noqa: BLE001
         pass
     if argv[:1] == ["--install"]:

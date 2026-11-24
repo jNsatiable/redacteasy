@@ -2,3 +2,4 @@ rapidocr
 onnxruntime
 pillow
 PyYAML
+customtkinter

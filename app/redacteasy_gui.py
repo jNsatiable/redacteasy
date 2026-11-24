@@ -25,6 +25,7 @@ import time
 import traceback
 from pathlib import Path
 
+import customtkinter as ctk
 import cv2
 import numpy as np
 import tkinter as tk
@@ -33,6 +34,7 @@ from PIL import Image, ImageGrab, ImageTk
 from tkinter import colorchooser, filedialog, messagebox, ttk
 
 import redacteasy as R
+from redacteasy_ui import UI, ConflictDialog, MUTED, family
 
 STYLES = ["blur", "pixelate", "box"]
 DETECTORS = [
@@ -54,12 +56,12 @@ MANAGED = {"action", "contact_action", "blur_strength", "box_color", "padding", 
 PINK, GREY, BLUE = "#ff2d78", "#8a8a8a", "#00a8ff"
 
 QUICK_HELP = (
-    "1.  Open images (Ctrl+O) or paste a screenshot (Ctrl+V). Or try Help > Try the demo.\n"
-    "2.  Names tab: type the client names to hide, one per line.\n"
+    "1.  Open images (Ctrl+O) or paste a screenshot (Ctrl+V). Or try the demo (in the \u22EF menu).\n"
+    "2.  Names section: type the client names to hide, one per line.\n"
     "3.  Review view: pink areas will be covered. Click one to leave it visible; drag on the picture to "
     "cover something yourself; right-click your own area to remove it.\n"
     "4.  Result view shows the finished picture. Look closely: automatic text reading can miss things.\n"
-    "5.  Export this image (Ctrl+E) or Copy to clipboard (Ctrl+Shift+C). Rules > Save rules keeps your names.\n\n"
+    "5.  Export this image (Ctrl+E) or Copy to clipboard (Ctrl+Shift+C). In the \u22EF menu, Save rules keeps your names.\n\n"
     "Everything happens on this computer. Your images are never uploaded."
 )
 
@@ -204,49 +206,6 @@ class Cancelled(Exception):
     """The user cancelled an export."""
 
 
-class ConflictDialog:
-    """'A picture with that name already exists': replace it, save under another name, skip, or cancel."""
-
-    def __init__(self, parent: tk.Misc, path: Path, batch: bool):
-        self.choice = "cancel"
-        top = self.top = tk.Toplevel(parent)
-        top.title("This picture already exists")
-        top.transient(parent)
-        top.resizable(False, False)
-        body = ttk.Frame(top, padding=16)
-        body.pack(fill="both", expand=True)
-        ttk.Label(body, text=f"A picture named  {path.name}  already exists in:", wraplength=460,
-                  justify="left").pack(anchor="w")
-        ttk.Label(body, text=str(path.parent), foreground="#555", wraplength=460, justify="left").pack(
-            anchor="w", pady=(2, 10))
-        ttk.Label(body, text="What would you like to do?").pack(anchor="w")
-        bar = ttk.Frame(body)
-        bar.pack(fill="x", pady=(12, 0))
-
-        def pick(c):
-            self.choice = c
-            top.destroy()
-        ttk.Button(bar, text="Replace it", command=lambda: pick("replace")).pack(side="left")
-        rename = ttk.Button(bar, text="Save with a different name...", command=lambda: pick("rename"))
-        rename.pack(side="left", padx=6)
-        if batch:
-            ttk.Button(bar, text="Skip this one", command=lambda: pick("skip")).pack(side="left")
-            ttk.Button(bar, text="Replace all", command=lambda: pick("replace_all")).pack(side="left", padx=6)
-        ttk.Button(bar, text="Cancel", command=lambda: pick("cancel")).pack(side="right")
-        top.protocol("WM_DELETE_WINDOW", lambda: pick("cancel"))
-        top.bind("<Escape>", lambda e: pick("cancel"))
-        top.update_idletasks()
-        x = parent.winfo_rootx() + max(0, (parent.winfo_width() - top.winfo_width()) // 2)
-        y = parent.winfo_rooty() + max(0, (parent.winfo_height() - top.winfo_height()) // 3)
-        top.geometry(f"+{x}+{y}")
-        top.grab_set()
-        rename.focus_set()
-
-    def show(self) -> str:
-        self.top.wait_window()
-        return self.choice
-
-
 class Doc:
     """One opened image plus the manual choices made on it."""
 
@@ -326,7 +285,11 @@ class Worker(threading.Thread):
 
 # --------------------------------------------------------------------------- the app
 
-class App:
+class App(UI):
+    R = R                                   # used by the UI mixin
+    DETECTORS = DETECTORS
+    save_prefs = staticmethod(save_prefs)
+
     def __init__(self, root: tk.Tk, files=(), rules_path: Path | None = None, user_dir: Path | None = None):
         self.root = root
         self.user_dir = Path(user_dir) if user_dir else R.USER_DIR      # rules + preferences (never a synced folder)
@@ -372,8 +335,7 @@ class App:
         self.autosave_id = None
         self.adv_view = "review"
 
-        root.geometry("1400x880")
-        root.minsize(1000, 640)
+        self.icon_ok = self.set_window_icon()
         self.build_vars()
         self.build_ui()
         self.ui_ready = True
@@ -451,409 +413,6 @@ class App:
         self.prefs["easy_copy"] = bool(self.v_easy_copy.get())
         save_prefs(self.prefs_path, self.prefs)
 
-    # ---- UI ---------------------------------------------------------------------------
-    @staticmethod
-    def show_grid(w, on: bool):
-        if on:
-            w.grid()
-        else:
-            w.grid_remove()
-
-    @staticmethod
-    def show_pack(w, on: bool, **opts):
-        if on:
-            if not w.winfo_manager():
-                w.pack(**opts)
-        else:
-            w.pack_forget()
-
-    def build_ui(self):
-        root = self.root
-        m = tk.Menu(root)
-        f = tk.Menu(m, tearoff=0)
-        f.add_command(label="Open images...", accelerator="Ctrl+O", command=self.open_images)
-        f.add_command(label="Open folder...", command=self.open_folder)
-        f.add_command(label="Paste a screenshot from the clipboard", accelerator="Ctrl+V", command=self.paste_image)
-        f.add_separator()
-        f.add_command(label="Export this image", accelerator="Ctrl+E", command=self.export_current)
-        f.add_command(label="Export all images", command=self.export_all)
-        f.add_command(label="Copy result to the clipboard", accelerator="Ctrl+Shift+C", command=self.copy_result)
-        f.add_command(label="Set output folder...", command=self.set_out_dir)
-        f.add_separator()
-        f.add_command(label="Quit", command=self.on_close)
-        m.add_cascade(label="File", menu=f)
-        vw = tk.Menu(m, tearoff=0)
-        vw.add_radiobutton(label="Easy mode", variable=self.v_mode, value="easy", command=lambda: self.set_mode("easy"))
-        vw.add_radiobutton(label="Advanced mode", variable=self.v_mode, value="advanced",
-                           command=lambda: self.set_mode("advanced"))
-        m.add_cascade(label="View", menu=vw)
-        r = tk.Menu(m, tearoff=0)
-        r.add_command(label="Load rules...", command=self.load_rules_dialog)
-        r.add_command(label="Save rules", accelerator="Ctrl+S", command=self.save_rules)
-        r.add_command(label="Save rules as...", command=self.save_rules_as)
-        r.add_separator()
-        r.add_command(label="Reset to the bundled starter rules", command=lambda: self.load_rules(R.BUNDLED_RULES))
-        m.add_cascade(label="Rules", menu=r)
-        h = tk.Menu(m, tearoff=0)
-        h.add_command(label="Quick help", command=lambda: messagebox.showinfo(
-            "How to use redacteasy", EASY_HELP if self.mode == "easy" else QUICK_HELP))
-        h.add_command(label="Try the demo (sample board)", command=self.load_demo)
-        h.add_separator()
-        h.add_command(label="Open the output folder", command=lambda: self.open_folder_in_explorer(self.out_dir))
-        h.add_command(label="Open the rules folder", command=lambda: self.open_folder_in_explorer(R.USER_DIR))
-        m.add_cascade(label="Help", menu=h)
-        root.config(menu=m)
-        root.bind("<Control-o>", lambda e: self.open_images())
-        root.bind("<Control-s>", lambda e: self.save_rules())
-        root.bind("<Control-e>", lambda e: self.export_current())
-        root.bind("<Control-C>", lambda e: self.copy_result())
-        root.bind("<Control-v>", self.on_ctrl_v)
-
-        top = ttk.Frame(root)
-        top.pack(fill="x", padx=8, pady=(8, 0))
-        ttk.Label(top, text="Mode:").pack(side="left")
-        ttk.Radiobutton(top, text="Easy", variable=self.v_mode, value="easy", style="Toolbutton",
-                        command=lambda: self.set_mode("easy")).pack(side="left", padx=(6, 2))
-        ttk.Radiobutton(top, text="Advanced", variable=self.v_mode, value="advanced", style="Toolbutton",
-                        command=lambda: self.set_mode("advanced")).pack(side="left", padx=2)
-        ttk.Label(top, textvariable=self.v_mode_hint, foreground="#666").pack(side="left", padx=12)
-
-        paned = ttk.PanedWindow(root, orient="horizontal")
-        paned.pack(fill="both", expand=True)
-        left = ttk.Frame(paned, width=400)
-        right = ttk.Frame(paned)
-        paned.add(left, weight=0)
-        paned.add(right, weight=1)
-
-        # images list (shared by both modes)
-        lf = ttk.LabelFrame(left, text="Images")
-        lf.pack(fill="x", padx=6, pady=(6, 3))
-        self.listbox = tk.Listbox(lf, height=3, exportselection=False, activestyle="none")
-        self.listbox.pack(side="left", fill="both", expand=True, padx=(4, 0), pady=4)
-        self.listbox.bind("<<ListboxSelect>>", lambda e: self.on_select())
-        bf = ttk.Frame(lf)
-        bf.pack(side="right", padx=4)
-        ttk.Button(bf, text="Open...", command=self.open_images).pack(fill="x", pady=1)
-        ttk.Button(bf, text="Paste", command=self.paste_image).pack(fill="x", pady=1)
-        ttk.Button(bf, text="Remove", command=self.remove_doc).pack(fill="x", pady=1)
-
-        self.easy_panel = ttk.Frame(left)
-        self.adv_panel = ttk.Frame(left)
-        self.build_easy(self.easy_panel)
-        nb = self.nb = ttk.Notebook(self.adv_panel)
-        nb.pack(fill="both", expand=True)
-        self.build_look(nb)
-        self.build_detect(nb)
-        self.build_names(nb)
-        self.build_patterns(nb)
-        self.build_areas(nb)
-        self.build_logos(nb)
-
-        # advanced toolbar + hint (only shown in Advanced mode)
-        self.adv_bar = tb = ttk.Frame(right)
-        ttk.Radiobutton(tb, text="Review (see areas)", variable=self.v_view, value="review",
-                        command=self.render).grid(row=0, column=0)
-        ttk.Radiobutton(tb, text="Result", variable=self.v_view, value="result",
-                        command=self.render).grid(row=0, column=1, padx=(8, 12))
-        ttk.Label(tb, text="Zoom").grid(row=0, column=2)
-        z = ttk.Combobox(tb, textvariable=self.v_zoom, values=ZOOMS, width=6, state="readonly")
-        z.grid(row=0, column=3, padx=4)
-        z.bind("<<ComboboxSelected>>", lambda e: self.render())
-        self.btn_reset_clicks = ttk.Button(tb, text="Reset my clicks", command=self.reset_clicks)
-        self.btn_reset_clicks.grid(row=0, column=4, padx=(12, 2))
-        self.btn_clear_manual = ttk.Button(tb, text="Clear my areas", command=self.clear_manual)
-        self.btn_clear_manual.grid(row=0, column=5, padx=2)
-        tb.columnconfigure(6, weight=1)
-        ttk.Button(tb, text="Copy to clipboard", command=self.copy_result).grid(row=0, column=7, padx=2)
-        ttk.Button(tb, text="Export this image", command=self.export_current).grid(row=0, column=8, padx=(2, 0))
-        self.adv_hint = ttk.Label(right, foreground="#555",
-                                  text="Review: click a pink area to leave it visible  |  drag on the image to add your own area  |  "
-                                       "right-click your own area to remove it  |  Ctrl+wheel zooms")
-
-        self.canvas_frame = cf = ttk.Frame(right)
-        cf.pack(fill="both", expand=True, padx=6, pady=4)
-        self.canvas = tk.Canvas(cf, background="#2b2b2b", highlightthickness=0, cursor="crosshair")
-        vs = ttk.Scrollbar(cf, orient="vertical", command=self.canvas.yview)
-        hs = ttk.Scrollbar(cf, orient="horizontal", command=self.canvas.xview)
-        self.canvas.configure(xscrollcommand=hs.set, yscrollcommand=vs.set)
-        self.canvas.grid(row=0, column=0, sticky="nsew")
-        vs.grid(row=0, column=1, sticky="ns")
-        hs.grid(row=1, column=0, sticky="ew")
-        cf.rowconfigure(0, weight=1)
-        cf.columnconfigure(0, weight=1)
-        c = self.canvas
-        c.bind("<ButtonPress-1>", self.on_press)
-        c.bind("<B1-Motion>", self.on_drag)
-        c.bind("<ButtonRelease-1>", self.on_release)
-        c.bind("<Button-3>", self.on_right)
-        c.bind("<Motion>", self.on_hover)
-        c.bind("<MouseWheel>", self.on_wheel)
-        c.bind("<Configure>", lambda e: self.refit())
-        c.bind("<space>", lambda e: (self.v_view.set("result" if self.v_view.get() == "review" else "review"),
-                                      self.render()) if self.mode == "advanced" else None)
-
-        sb = ttk.Frame(root)
-        sb.pack(fill="x", side="bottom")
-        self.progress = ttk.Progressbar(sb, mode="indeterminate", length=90)
-        self.progress.pack(side="right", padx=6, pady=2)
-        ttk.Label(sb, textvariable=self.v_status, anchor="w").pack(side="left", fill="x", expand=True, padx=8)
-
-    # ---- modes ------------------------------------------------------------------------
-    def set_mode(self, mode: str, save: bool = True):
-        if mode not in ("easy", "advanced"):
-            return
-        prev = self.mode
-        self.mode = mode
-        self.v_mode.set(mode)
-        if mode == "easy":
-            if prev == "advanced":
-                self.adv_view = self.v_view.get()
-            self.mirror_terms()
-            self.sync_easy_style()
-            self.adv_panel.pack_forget()
-            self.easy_panel.pack(fill="both", expand=True, padx=6, pady=3)
-            self.adv_bar.pack_forget()
-            self.adv_hint.pack_forget()
-            self.v_view.set("result")
-            self.v_zoom.set("Fit")
-            self.canvas.config(cursor="arrow")
-            self.v_mode_hint.set("Open or paste a screenshot: it is covered, saved and copied for you.")
-        else:
-            self.easy_queue.clear()
-            self.easy_current = None
-            self.easy_panel.pack_forget()
-            self.adv_panel.pack(fill="both", expand=True, padx=6, pady=3)
-            self.adv_bar.pack(fill="x", padx=6, pady=(6, 2), before=self.canvas_frame)
-            self.adv_hint.pack(fill="x", padx=8, before=self.canvas_frame)
-            self.v_view.set(self.adv_view)
-            self.canvas.config(cursor="crosshair")
-            self.v_mode_hint.set("Every setting, with a live preview and manual control.")
-        if save:
-            self.prefs["mode"] = mode
-            save_prefs(self.prefs_path, self.prefs)
-        self.update_visibility()
-        self.render()
-
-    def update_visibility(self):
-        """Show only the options that apply to what is currently chosen."""
-        if not self.ui_ready:
-            return
-        used = {self.v_action.get(), self.v_contact.get()} | set((self.extra.get("actions") or {}).values())
-        self.show_grid(self.opts["blur"], "blur" in used)          # blur strength: only if something is blurred
-        self.show_grid(self.opts["color"], "box" in used)          # box colour: only if something is a solid box
-        self.show_pack(self.opt_fuzzy, bool(lines_of(self.t_terms.get("1.0", "end"))), fill="x", padx=8, pady=(2, 8))
-        self.show_pack(self.logo_thr_frame, bool(self.logos), fill="x", padx=8, pady=8)
-        cur = self.cur
-        self.show_pack(self.btn_areas, bool(cur and cur.manual), anchor="w", padx=8, pady=(0, 8))
-        self.show_grid(self.btn_reset_clicks, bool(cur and cur.excluded))
-        self.show_grid(self.btn_clear_manual, bool(cur and cur.manual))
-        st = self.v_easy_style.get()
-        self.show_grid(self.easy_color_row, st == "box")
-        self.show_grid(self.easy_mixed, st == "mixed")
-        self.show_grid(self.easy_bar, cur is not None)
-        self.v_out_label.set(f"Saved in: {self.out_dir}")
-
-    def build_easy(self, p):
-        p.columnconfigure(0, weight=1)
-        ttk.Label(p, text="Easy mode", font=("Segoe UI", 13, "bold")).grid(
-            row=0, column=0, sticky="w", padx=10, pady=(10, 0))
-        ttk.Label(p, foreground="#555", wraplength=370, justify="left",
-                  text="Open or paste a screenshot. It is covered, saved and copied for you.").grid(
-            row=1, column=0, sticky="w", padx=10, pady=(2, 6))
-        nf = ttk.LabelFrame(p, text="Names to hide")
-        nf.grid(row=2, column=0, sticky="ew", padx=10, pady=6)
-        ttk.Label(nf, foreground="#666", wraplength=350, justify="left",
-                  text="One per line: companies, brands, people. Emails, links, phone numbers and QR codes are "
-                       "found automatically.").pack(anchor="w", padx=8, pady=(6, 0))
-        t = self.t_terms_easy = tk.Text(nf, height=6, wrap="none", undo=True, font=("Consolas", 10))
-        t.pack(fill="x", padx=8, pady=8)
-
-        def on_mod(_e):
-            if t.edit_modified():
-                t.edit_modified(False)
-                self.easy_terms_edited()
-        t.bind("<<Modified>>", on_mod)
-
-        lf = ttk.LabelFrame(p, text="Look")
-        lf.grid(row=3, column=0, sticky="ew", padx=10, pady=6)
-        rb = ttk.Frame(lf)
-        rb.grid(row=0, column=0, sticky="w", padx=8, pady=(6, 2))
-        ttk.Radiobutton(rb, text="Blur", variable=self.v_easy_style, value="blur").grid(row=0, column=0)
-        ttk.Radiobutton(rb, text="Solid box", variable=self.v_easy_style, value="box").grid(row=0, column=1, padx=14)
-        self.easy_mixed = ttk.Radiobutton(rb, text="Custom (set in Advanced)", variable=self.v_easy_style,
-                                          value="mixed", state="disabled")
-        self.easy_mixed.grid(row=0, column=2)
-        self.easy_color_row = ttk.Frame(lf)
-        self.easy_color_row.grid(row=1, column=0, sticky="w", padx=8, pady=(2, 8))
-        ttk.Label(self.easy_color_row, text="Box colour").grid(row=0, column=0)
-        b = tk.Button(self.easy_color_row, textvariable=self.v_color, width=12, command=self.pick_color, relief="groove")
-        b.grid(row=0, column=1, padx=8)
-        self.color_buttons.append(b)
-
-        of = ttk.LabelFrame(p, text="When a picture is opened")
-        of.grid(row=4, column=0, sticky="ew", padx=10, pady=6)
-        ttk.Checkbutton(of, text="Save a picture", variable=self.v_easy_save).pack(anchor="w", padx=8, pady=(6, 0))
-        ttk.Label(of, textvariable=self.v_out_label, foreground="#666", wraplength=330, justify="left").pack(
-            anchor="w", padx=28)
-        fb = ttk.Frame(of)
-        fb.pack(anchor="w", padx=26, pady=(2, 4))
-        ttk.Button(fb, text="Open folder", command=lambda: self.open_folder_in_explorer(self.out_dir)).pack(side="left")
-        ttk.Button(fb, text="Change...", command=self.set_out_dir).pack(side="left", padx=6)
-        ttk.Checkbutton(of, text="Copy it to the clipboard", variable=self.v_easy_copy).pack(
-            anchor="w", padx=8, pady=(2, 8))
-
-        ttk.Label(p, textvariable=self.v_easy_msg, wraplength=370, justify="left").grid(
-            row=5, column=0, sticky="w", padx=10, pady=(6, 0))
-        ttk.Label(p, textvariable=self.v_easy_note, foreground="#b45f06", wraplength=370, justify="left").grid(
-            row=6, column=0, sticky="w", padx=10)
-        self.easy_bar = ttk.Frame(p)
-        self.easy_bar.grid(row=7, column=0, sticky="w", padx=10, pady=6)
-        ttk.Button(self.easy_bar, text="Save + copy again", command=self.easy_redo).pack(side="left")
-        ttk.Button(self.easy_bar, text="Adjust in Advanced mode", command=self.easy_adjust).pack(side="left", padx=8)
-        ttk.Label(p, foreground="#8a4b00", wraplength=370, justify="left",
-                  text="Always look at the picture before you share it. Automatic text reading can miss "
-                       "things.").grid(row=8, column=0, sticky="w", padx=10, pady=(6, 10))
-
-    def opt(self, parent, row, key, label, make, hint=None):
-        """One labelled option row that can be shown or hidden as a unit."""
-        f = ttk.Frame(parent)
-        f.columnconfigure(1, weight=1)
-        ttk.Label(f, text=label).grid(row=0, column=0, sticky="w", padx=8, pady=(8, 0))
-        w = make(f)
-        w.grid(row=0, column=1, sticky="ew", padx=8, pady=(8, 0))
-        if hint:
-            ttk.Label(f, text=hint, foreground="#666", wraplength=330, justify="left").grid(
-                row=1, column=0, columnspan=2, sticky="w", padx=8)
-        f.grid(row=row, column=0, sticky="ew")
-        self.opts[key] = f
-        return f
-
-    def build_look(self, nb):
-        p = ttk.Frame(nb)
-        nb.add(p, text="Look")
-        p.columnconfigure(0, weight=1)
-        ttk.Label(p, text="How covered areas look", font=("Segoe UI", 10, "bold")).grid(
-            row=0, column=0, sticky="w", padx=8, pady=(8, 0))
-        self.opt(p, 1, "action", "Names, pictures, logos",
-                 lambda f: ttk.Combobox(f, textvariable=self.v_action, values=STYLES, state="readonly"),
-                 "blur  |  pixelate  |  box (a solid colour)")
-        self.opt(p, 2, "contact", "Contact details",
-                 lambda f: ttk.Combobox(f, textvariable=self.v_contact, values=STYLES, state="readonly"),
-                 "emails, phones, URLs, @handles, QR codes. Box is the most foolproof for tiny text.")
-
-        def blur_scale(f):
-            bf = ttk.Frame(f)
-            ttk.Scale(bf, from_=0.1, to=1.5, variable=self.v_blur, orient="horizontal").pack(
-                side="left", fill="x", expand=True)
-            ttk.Label(bf, textvariable=self.v_blur_lbl, width=5).pack(side="left", padx=(6, 0))
-            return bf
-        self.opt(p, 3, "blur", "Blur strength", blur_scale,
-                 "1.0 = very heavy. Below about 0.4, small text starts to show letter shapes.")
-
-        def color_btn(f):
-            b = tk.Button(f, textvariable=self.v_color, width=12, command=self.pick_color, relief="groove")
-            self.color_buttons.append(b)
-            return b
-        self.opt(p, 4, "color", "Box colour", color_btn, "The colour of solid boxes.")
-        self.v_color.trace_add("write", lambda *a: self.paint_color())
-        ttk.Separator(p).grid(row=5, column=0, sticky="ew", padx=8, pady=(12, 0))
-        ttk.Label(p, text="Detection", font=("Segoe UI", 10, "bold")).grid(
-            row=6, column=0, sticky="w", padx=8, pady=(8, 0))
-        ttk.Checkbutton(p, text="Strict: also cover uncertain text that looks like contact info",
-                        variable=self.v_strict).grid(row=7, column=0, sticky="w", padx=8, pady=(6, 0))
-        self.opt(p, 8, "pad", "Padding (px)",
-                 lambda f: ttk.Spinbox(f, from_=0, to=40, textvariable=self.v_pad, width=6),
-                 "Extra margin around every covered area.")
-        self.opt(p, 9, "ocr", "OCR scale",
-                 lambda f: ttk.Combobox(f, textvariable=self.v_ocr, values=[1.0, 1.5, 2.0, 3.0], width=6),
-                 "Raise (2.0) if small text is being missed. Slower.")
-        self.v_blur_lbl.set(f"{self.v_blur.get():.2f}")
-        self.v_fuzzy_lbl.set(f"{self.v_fuzzy.get():.2f}")
-
-    def build_detect(self, nb):
-        p = ttk.Frame(nb)
-        nb.add(p, text="Detect")
-        ttk.Label(p, text="What to look for", font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=8, pady=(8, 2))
-        for k, label in DETECTORS:
-            ttk.Checkbutton(p, text=label, variable=self.v_det[k]).pack(anchor="w", padx=14, pady=1)
-        ttk.Label(p, foreground="#666", wraplength=340, justify="left",
-                  text="Pictures cover any large image block, sensitive or not. Turn a single wrong area off "
-                       "by clicking it in the preview.").pack(anchor="w", padx=8, pady=8)
-
-    def make_text(self, parent, title, hint, height=10, on_change=None):
-        ttk.Label(parent, text=title, font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=8, pady=(8, 0))
-        ttk.Label(parent, text=hint, foreground="#666", wraplength=350, justify="left").pack(anchor="w", padx=8)
-        t = tk.Text(parent, height=height, wrap="none", undo=True, font=("Consolas", 10))
-        t.pack(fill="both", expand=True, padx=8, pady=6)
-
-        def on_mod(_e, t=t):
-            if t.edit_modified():
-                t.edit_modified(False)
-                self.changed()
-                if on_change:
-                    on_change()
-        t.bind("<<Modified>>", on_mod)
-        return t
-
-    def build_names(self, nb):
-        p = ttk.Frame(nb)
-        nb.add(p, text="Names")
-        self.t_terms = self.make_text(p, "Names to cover", "One per line: clients, brands, people, project names. "
-                                      "Not case-sensitive; typos from OCR are tolerated.", 9,
-                                      on_change=self.adv_terms_edited)
-        self.t_allow = self.make_text(p, "Never cover", "One per line (wildcards ok, e.g. *.example.com). "
-                                      "Anything listed stays VISIBLE.", 5)
-        ff = self.opt_fuzzy = ttk.Frame(p)                   # only applies once there are names to match
-        row = ttk.Frame(ff)
-        row.pack(fill="x")
-        ttk.Label(row, text="Name typo tolerance").pack(side="left")
-        ttk.Scale(row, from_=0.6, to=1.0, variable=self.v_fuzzy, orient="horizontal").pack(
-            side="left", fill="x", expand=True, padx=8)
-        ttk.Label(row, textvariable=self.v_fuzzy_lbl, width=5).pack(side="left")
-        ttk.Label(ff, text="How loosely names match OCR typos. 1.0 = exact only.", foreground="#666").pack(anchor="w")
-        ff.pack(fill="x", padx=8, pady=(2, 8))
-
-    def build_patterns(self, nb):
-        p = ttk.Frame(nb)
-        nb.add(p, text="Patterns")
-        self.t_patterns = self.make_text(
-            p, "Your own patterns (regular expressions)",
-            "One per line, e.g.  INV-\\d{4,}\nAdd  => line  to cover the whole line, or  => rest  to cover from the "
-            "match to the end of the line, e.g.  Client:.* => line", 16)
-
-    def build_areas(self, nb):
-        p = ttk.Frame(nb)
-        nb.add(p, text="Areas")
-        self.t_regions = self.make_text(
-            p, "Fixed areas (covered on every image)",
-            "One per line:  x y w h name.  Numbers with a decimal point and at most 1.0 are fractions of the image "
-            "(0.5 = half); whole numbers are pixels.", 12)
-        self.btn_areas = ttk.Button(p, text="Add my drawn areas from this image", command=self.areas_from_manual)
-        self.btn_areas.pack(anchor="w", padx=8, pady=(0, 8))     # shown only while you have drawn areas
-
-    def build_logos(self, nb):
-        p = ttk.Frame(nb)
-        nb.add(p, text="Logos")
-        ttk.Label(p, text="Logos / avatars to find", font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=8, pady=(8, 0))
-        ttk.Label(p, foreground="#666", wraplength=350, justify="left",
-                  text="Crop each logo straight out of a screenshot so it looks the way it does on screen. It is "
-                       "found at 50% to 200% size.").pack(anchor="w", padx=8)
-        self.logo_list = tk.Listbox(p, height=8, exportselection=False, activestyle="none")
-        self.logo_list.pack(fill="both", expand=True, padx=8, pady=6)
-        self.logo_list.bind("<<ListboxSelect>>", lambda e: self.on_logo_select())
-        bf = ttk.Frame(p)
-        bf.pack(fill="x", padx=8)
-        ttk.Button(bf, text="Add logo...", command=self.add_logo).pack(side="left")
-        ttk.Button(bf, text="Remove", command=self.remove_logo).pack(side="left", padx=6)
-        tf = self.logo_thr_frame = ttk.Frame(p)               # only applies once there is a logo
-        ttk.Label(tf, text="Match threshold").pack(side="left")
-        sp = ttk.Spinbox(tf, from_=0.5, to=0.99, increment=0.01, textvariable=self.v_logo_thr, width=6,
-                         command=self.on_logo_thr)
-        sp.pack(side="left", padx=6)
-        sp.bind("<KeyRelease>", lambda e: self.on_logo_thr())
-        ttk.Label(tf, text="(lower finds more, but may over-match)", foreground="#666").pack(side="left")
-        tf.pack(fill="x", padx=8, pady=8)
-
     # ---- settings <-> config -----------------------------------------------------------
     def gather_cfg(self) -> dict:
         try:
@@ -923,9 +482,9 @@ class App:
             rgb = hex_to_rgb(h)
         except (ValueError, tk.TclError):
             return
-        fg = "#000" if sum(rgb) > 380 else "#fff"
+        fg = "#000000" if sum(rgb) > 380 else "#FFFFFF"
         for b in self.color_buttons:
-            b.config(bg=h, fg=fg, activebackground=h)
+            b.configure(fg_color=h, hover_color=h, text_color=fg, text=h.upper())
 
     def pick_color(self):
         rgb, hx = colorchooser.askcolor(color=self.v_color.get(), title="Box colour")
@@ -945,7 +504,7 @@ class App:
         self.apply_cfg(cfg, {})
         self.dirty = False
         self.update_title()
-        self.v_status.set("Starter rules loaded. Add the names to hide in the Names tab, then Rules > Save rules."
+        self.v_status.set("Starter rules loaded. Add the names to hide, then choose Save rules in the \u22EF menu."
                           if path == R.BUNDLED_RULES else f"Rules loaded: {path}")
         self.cfg_version += 1
         self.schedule_update()
@@ -1150,7 +709,7 @@ class App:
             plan = (self.result["rects"], self.result["acts"])    # only clicks/areas changed: skip detection
         job = {"v": self.version, "cv": self.cfg_version, "doc": self.cur, "cfg": cfg, "plan": plan,
                "excluded": list(self.cur.excluded), "manual": [list(m) for m in self.cur.manual]}
-        self.progress.start(12)
+        self.progress_on()
         self.worker.q.put(job)
 
     def poll(self):
@@ -1187,7 +746,7 @@ class App:
 
     def stop_progress(self):
         if not self.busy():
-            self.progress.stop()
+            self.progress_off()
 
     def on_result(self, job, out):
         if job["v"] != self.version or job["doc"] is not self.cur:
@@ -1234,26 +793,13 @@ class App:
         c.delete("all")
         doc = self.cur
         if not doc:
-            easy = self.mode == "easy"
-            c.create_text(40, 36, anchor="nw", fill="#ddd", font=("Segoe UI", 15, "bold"),
-                          text="Open or paste a screenshot" if easy else "Open an image to begin")
-            t = c.create_text(40, 76, anchor="nw", fill="#bbb", font=("Segoe UI", 11),
-                              text=EASY_HELP if easy else QUICK_HELP, width=620)
-            if not self.empty_btns:
-                self.empty_btns = [ttk.Button(c, text="Open images...", command=self.open_images),
-                                   ttk.Button(c, text="Paste screenshot", command=self.paste_image),
-                                   ttk.Button(c, text="Try the demo", command=self.load_demo)]
-            y = (c.bbox(t) or (0, 0, 0, 260))[3] + 24
-            x = 40
-            for b in self.empty_btns:
-                c.create_window(x, y, anchor="nw", window=b)
-                x += 150
-            c.config(scrollregion=(0, 0, 10, 10))
+            self.draw_empty()
             return
         review = self.v_view.get() == "review"
         if not review and self.mode == "easy" and (self.result_pil is None or self.result_doc is not doc):
             # never flash the unredacted picture while Easy mode is still working on it
-            c.create_text(40, 40, anchor="nw", fill="#ddd", font=("Segoe UI", 14), text="Covering sensitive details...")
+            c.create_text(max(c.winfo_width() // 2, 60), max(c.winfo_height() // 2, 40), fill=MUTED,
+                          font=(family(), 13, "bold"), text="Covering sensitive details...")
             c.config(scrollregion=(0, 0, 10, 10))
             return
         pil = doc.pil if (review or self.result_pil is None or self.result_doc is not doc) else self.result_pil
@@ -1262,8 +808,11 @@ class App:
         disp = pil if abs(z - 1) < 1e-3 else pil.resize(
             (max(1, round(w * z)), max(1, round(h * z))), Image.LANCZOS if z < 1 else Image.BICUBIC)
         self.photo = ImageTk.PhotoImage(disp)
-        c.create_image(0, 0, anchor="nw", image=self.photo)
-        c.config(scrollregion=(0, 0, disp.width, disp.height))
+        ox = oy = 0
+        if self.mode == "easy":
+            ox, oy = max(0, (c.winfo_width() - disp.width) // 2), max(0, (c.winfo_height() - disp.height) // 2)
+        c.create_image(ox, oy, anchor="nw", image=self.photo)
+        c.config(scrollregion=(0, 0, max(disp.width + ox, 1), max(disp.height + oy, 1)))
         self.zoom_cur = z
         if review:
             self.draw_overlays()
@@ -1473,6 +1022,9 @@ class App:
         self.add_files([str(demo)], auto=False)
         self.v_status.set("Demo: a made-up board with fictional clients. Try clicking a pink area, or switch to Result.")
 
+    def show_help(self):
+        messagebox.showinfo("How to use redacteasy", EASY_HELP if self.mode == "easy" else QUICK_HELP)
+
     def open_folder_in_explorer(self, folder: Path):
         folder.mkdir(parents=True, exist_ok=True)
         try:
@@ -1624,7 +1176,7 @@ class App:
             self.v_status.set("Nothing exported.")
             return
         self.exporting = True
-        self.progress.start(12)
+        self.progress_on()
         threading.Thread(target=self._export_work, args=(targets, cfg), daemon=True).start()
 
     def _export_work(self, targets, cfg):
@@ -1767,7 +1319,7 @@ class App:
         if not (p is None or p == R.BUNDLED_RULES or p == target):
             return
         if p != target and target.exists():
-            self.v_status.set("Not saved automatically: a rules.yaml already exists. Use Rules > Save rules.")
+            self.v_status.set("Not saved automatically: a rules.yaml already exists. Use the \u22EF menu > Save rules.")
             return
         if R.synced_folder(target):
             return
@@ -1846,18 +1398,18 @@ def selftest(app: App, outdir: Path, image: str):
     # ---- modes + first run -------------------------------------------------------------------
     def s1():
         check(app.mode == "easy", "a first-time user starts in Easy mode")
+        check(app.icon_ok, "the window carries the redacteasy icon")
         check(app.cur is None and app.needs_save_as(), "starts empty on rules that can never be overwritten")
         check(shown(app.easy_panel) and not shown(app.adv_panel), "Easy mode shows the Easy panel and hides the Advanced one")
         check(in_app_dir(R.APP_DIR / "samples" / "x.yaml") and not in_app_dir(outdir / "x.yaml"),
               "rules may not be saved inside the app folder, but may be saved elsewhere")
         grab("0_easy_empty.png")
         app.set_mode("advanced")
-        check(shown(app.adv_panel) and not shown(app.easy_panel) and shown(app.adv_bar),
-              "Advanced mode shows the full settings and toolbar")
+        check(shown(app.adv_panel) and not shown(app.easy_panel), "Advanced mode shows the full settings")
         check(json.loads(app.prefs_path.read_text(encoding="utf-8"))["mode"] == "advanced", "the chosen mode is remembered")
         app.load_demo()
         check(app.cur is not None and app.cur.path.name == "kanban.png" and app.rules_path.name == "sample_rules.yaml"
-              and app.needs_save_as(), "Help > Try the demo opens the sample board with the demo rules")
+              and app.needs_save_as(), "Try the demo (in the ... menu) opens the sample board with the demo rules")
 
     # ---- the Advanced mode behaviours from before -------------------------------------------------
     def s2():
@@ -1936,7 +1488,7 @@ def selftest(app: App, outdir: Path, image: str):
 
     # ---- NEW: only the options that apply are shown ---------------------------------------------------
     def v1():
-        app.nb.select(0)
+        app.sections["look"].set_open(True)
         app.v_action.set("blur"); app.v_contact.set("blur"); root.update()
         check(shown(app.opts["blur"]) and not shown(app.opts["color"]), "blur chosen: blur strength shown, box colour hidden")
         grab("7_advanced_blur_only.png")
@@ -2014,10 +1566,11 @@ def selftest(app: App, outdir: Path, image: str):
             app.remove_doc()
         app.__dict__.pop("ask_conflict", None)                 # back to the real dialog
         app.load_rules(R.BUNDLED_RULES)                        # starter rules: auto-save is allowed
+        check(app.v_det["pictures"].get() and app.gather_cfg()["detect"]["pictures"],
+              "a new user starts with 'Embedded pictures' ticked (the starter rules turn it on)")
         app.set_mode("easy")
         app.out_dir = outdir / "easy"
-        check(shown(app.easy_panel) and not shown(app.adv_panel) and not shown(app.adv_bar),
-              "back in Easy mode: only the Easy panel is shown")
+        check(shown(app.easy_panel) and not shown(app.adv_panel), "back in Easy mode: only the Easy panel is shown")
         check(app.v_view.get() == "result", "Easy mode always shows the finished picture, never the original")
         app.t_terms_easy.insert("1.0", "Acme Corp\nGlobex"); root.update()
         check(lines_of(app.t_terms.get("1.0", "end")) == ["Acme Corp", "Globex"],
@@ -2079,6 +1632,35 @@ def selftest(app: App, outdir: Path, image: str):
               "'Adjust in Advanced mode' switches over and shows the review view")
         check(json.loads(app.prefs_path.read_text(encoding="utf-8"))["mode"] == "advanced", "...and remembers it")
 
+    def m1():
+        for mode in ("advanced", "easy"):
+            app.set_mode(mode)
+            root.update()
+            app.menu.open()
+            root.update()
+            f = app.menu.frame
+            inside = (f is not None and f.winfo_rootx() >= root.winfo_rootx()
+                      and f.winfo_rootx() + f.winfo_width() <= root.winfo_rootx() + root.winfo_width()
+                      and f.winfo_rooty() + f.winfo_height() <= root.winfo_rooty() + root.winfo_height())
+            check(inside, f"the ... menu opens fully inside the window ({mode} mode)")
+            grab(f"10_menu_{mode}.png")
+            app.menu.close()
+        calls = []
+        app.menu.items = [("Test item", lambda: calls.append("ran")), None, ("Other", lambda: None)]
+        app.menu.open()
+        root.update()
+        btn = next(w for w in app.menu.frame.winfo_children() if hasattr(w, "cget") and w.winfo_class() == "Frame" and False) \
+            if False else None
+        first = [w for w in app.menu.frame.winfo_children() if "ctkbutton" in str(type(w)).lower()][0]
+        first.invoke()
+        root.update()
+        ctx["menu_calls"] = calls
+
+    def m2():
+        check(app.menu.frame is None and ctx.get("menu_calls") == ["ran"],
+              "choosing a menu item closes the menu and runs the item")
+        app.menu.items = app.menu_items()
+
     def done():
         grab("9_final.png")
         root.clipboard_clear()
@@ -2088,7 +1670,7 @@ def selftest(app: App, outdir: Path, image: str):
         print(f"SELFTEST {'OK' if not n_fail else 'FAILED'}: {len(log) - n_fail}/{len(log)} checks passed", flush=True)
         root.after(100, root.destroy)
 
-    steps = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, v1, v2, v3, v4, v5, e1, e2, e3, e4, e5, e6, e7, done]
+    steps = [s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, v1, v2, v3, v4, v5, e1, e2, e3, e4, e5, e6, e7, m1, m2, done]
 
     def tick():
         state["t"] += 1
@@ -2121,12 +1703,17 @@ def main(argv=None) -> int:
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
     except Exception:  # noqa: BLE001
         pass
+    try:                                   # own taskbar identity, so the taskbar shows OUR icon (not python's)
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("redacteasy.app")
+    except Exception:  # noqa: BLE001
+        pass
     ap = argparse.ArgumentParser(prog="redacteasy-gui", description="redacteasy with a settings panel and live preview.")
     ap.add_argument("inputs", nargs="*", help="images and/or folders to open")
     ap.add_argument("-c", "--config", type=Path, help="rules file to load (default: same as the command line)")
     ap.add_argument("--selftest", metavar="OUTDIR", help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
-    root = tk.Tk()
+    root = ctk.CTk()
     try:
         if args.selftest and not args.inputs:
             print("--selftest needs an image to open", file=sys.stderr)
