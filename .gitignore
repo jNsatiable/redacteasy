@@ -1,0 +1,27 @@
+# Environments / caches
+.venv/
+__pycache__/
+*.pyc
+
+# Output. `redacted/` also holds `_review_UNREDACTED/` = ORIGINAL, unredacted screenshots + reports.
+redacted/
+redacteasy-out/
+*_UNREDACTED*/
+out/
+
+# Personal rules: they name real clients/people. Keep local; copy rules.yaml to start your own.
+rules_*.yaml
+!rules_example*.yaml
+
+# Real screenshots you test with (the fake sample in samples/kanban.png is tracked)
+*.local.png
+
+# Packaging
+*.egg-info/
+build/
+dist/
+
+# Where the launcher / tests may put downloaded libraries or logs if pointed inside the repo
+libs-py*/
+last-error.txt
+system-ca-bundle.pem

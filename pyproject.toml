@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "redacteasy"
+version = "0.1.0"
+description = "Easy, fully local blur/redaction of client-identifying and contact details in screenshots."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["rapidocr", "onnxruntime", "pillow", "PyYAML"]
+
+[project.scripts]
+redacteasy = "redacteasy:main"
+
+[project.gui-scripts]
+redacteasy-gui = "redacteasy_gui:main"
+
+[tool.setuptools]
+package-dir = {"" = "app"}
+py-modules = ["redacteasy", "redacteasy_gui"]

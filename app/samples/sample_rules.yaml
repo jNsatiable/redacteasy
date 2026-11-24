@@ -1,0 +1,58 @@
+# DEMO rules for samples/kanban.png (fictional clients: Acme, Globex, Jane Doe).
+# Not your rules - the GUI will never save over this file.
+
+# --- Look ---------------------------------------------------------------------------------
+action: blur            # for names, pictures, logos, regions:  blur | pixelate | box
+contact_action: blur    # for emails, phones, URLs, @handles, QR codes. The blur is heavy (large kernel,
+                        # 3 passes). `box` is the most foolproof for tiny text if you ever want it.
+actions: {}             # per-category overrides, e.g.  {picture: pixelate, term: box}
+blur_strength: 0.5      # 1.0 = very heavy, 0.5 = default. Below ~0.4 small text (URLs, phone numbers)
+                        # starts to show letter/digit shapes; 0.25 is nearly readable - don't go lower.
+box_color: [0, 0, 0]    # RGB, used by `box`
+padding: 4              # px of extra margin around every hit
+ocr_scale: 1.0          # set 2.0 if small text is being missed
+fuzzy: 0.85             # tolerance for OCR typos in `terms` (1.0 = exact only)
+strict: true            # also cover low-confidence OCR lines that look like contact info
+
+# --- Built-in detectors -------------------------------------------------------------------
+detect:
+  url: true
+  domain: true          # domains ending in a known TLD (acmecorp.com, shop.acme.io/path)
+  domain_strict: true   # ANY word.word (e.g. mysite.ee) except file names like logo.png
+  email: true
+  obfuscated: true      # name (at) site (dot) com / name at site dot com
+  phone: true
+  ip: true
+  handle: true          # @username
+  messenger: true       # "Skype: ...", "WhatsApp: ...", "Telegram: ...", LinkedIn:/Instagram: ...
+  qr: true              # QR codes (can carry contact details; OCR can't read them)
+  pictures: false       # cover embedded photos/screenshots (any large image, sensitive or not)
+
+# Names that identify a client: companies, brands, people, project codenames.
+# Case-insensitive. Terms under 4 characters match whole words only.
+terms:
+  - Acme Corp
+  - Acme
+  - Globex
+  - Jane Doe
+
+# Your own regexes. Plain string = redact just the match.
+# scope: line = whole line, rest = from the match to the end of the line.
+patterns:
+  - 'INV-\d{4,}'
+  - regex: 'Client:.*'
+    scope: line
+
+# Never cover these (wildcards ok). Leave EMPTY if the screenshot may go to someone you haven't
+# contracted with yet: any URL or email you allow here stays visible.
+allow: []
+
+# Fixed screen areas that are always covered (e.g. a profile avatar or workspace name).
+# Values <= 1.0 are fractions of the image, bigger numbers are pixels.
+regions: []
+#  - {name: workspace-name, x: 0.0, y: 0.0, w: 0.2, h: 0.06}
+
+# Logos / avatars to find and cover. Crop each one straight out of a screenshot
+# so it looks the way it does on screen; it is found at sizes from 50% to 200%.
+images:
+  - {path: acme-logo.png, threshold: 0.8}

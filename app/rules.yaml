@@ -1,0 +1,48 @@
+# Starter rules. The GUI saves YOUR rules to  ~/.redacteasy/rules.yaml  (Rules > Save rules)
+# and loads them automatically next time. This starter stays generic on purpose.
+
+# --- Look ---------------------------------------------------------------------------------
+action: blur            # for names, pictures, logos:  blur | pixelate | box
+contact_action: blur    # for emails, phones, URLs, @handles, QR codes. `box` (a solid colour) is the most
+                        # foolproof for tiny text.
+actions: {}             # per-category overrides, e.g.  {picture: pixelate}
+blur_strength: 0.5      # 1.0 = very heavy. Below ~0.4 small text starts to show letter shapes.
+box_color: [0, 0, 0]    # RGB, used by `box`
+padding: 4              # px of extra margin around every hit
+ocr_scale: 1.0          # set 2.0 if small text is being missed
+fuzzy: 0.85             # tolerance for OCR typos in `terms` (1.0 = exact only)
+strict: true            # also cover low-confidence OCR lines that look like contact info
+
+# --- Built-in detectors -------------------------------------------------------------------
+detect:
+  url: true
+  domain: true          # domains ending in a known TLD (example.com, shop.example.io/path)
+  domain_strict: true   # ANY word.word (e.g. mysite.ee) except file names like logo.png
+  email: true
+  obfuscated: true      # name (at) site (dot) com / name at site dot com
+  phone: true
+  ip: true
+  handle: true          # @username
+  messenger: true       # "Skype: ...", "WhatsApp: ...", "Telegram: ...", LinkedIn:/Instagram: ...
+  qr: true              # QR codes (can carry contact details; OCR can't read them)
+  pictures: false       # cover embedded photos/screenshots (any large image, sensitive or not)
+
+# Names that identify a client: companies, brands, people, project codenames. Add yours in the
+# Names tab (or here). Case-insensitive; terms under 4 characters match whole words only.
+terms: []
+
+# Your own regexes. Plain string = redact just the match.
+# scope: line = whole line, rest = from the match to the end of the line.   Example:
+#   - 'INV-\d{4,}'
+#   - regex: 'Client:.*'
+#     scope: line
+patterns: []
+
+# Never cover these (wildcards ok). Anything listed here stays VISIBLE.
+allow: []
+
+# Fixed screen areas that are always covered. Values <= 1.0 are fractions of the image.
+regions: []
+
+# Logos / avatars to find and cover (add them in the Logos tab).
+images: []

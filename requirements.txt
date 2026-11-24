@@ -1,0 +1,4 @@
+rapidocr
+onnxruntime
+pillow
+PyYAML
