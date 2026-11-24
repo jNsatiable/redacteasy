@@ -1,4 +1,9 @@
-# redacteasy
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
+    <img src="docs/logo.png" alt="redacteasy" width="440">
+  </picture>
+</h1>
 
 **Hide client names, emails, links, phone numbers and logos in a screenshot - before you share it.**
 Open a picture, see what will be covered, click to adjust, export. It runs on your own computer:
