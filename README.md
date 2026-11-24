@@ -4,6 +4,23 @@
 Open a picture, see what will be covered, click to adjust, export. It runs on your own computer:
 your images are never uploaded.
 
+## See it
+
+**1. Review:** pink areas are what will be covered. Everything on the left is a setting you can change by hand.
+
+![The Review view: pink boxes show what will be covered, with the settings panel on the left](docs/screenshot-review.png)
+
+**2. Adjust:** click a pink area to leave it visible (it turns into a dashed outline), or drag to cover something
+yourself (blue). Here the contact details were switched to a solid blue box.
+
+![Adjusting: one area left visible, one drawn by hand, the look changed in the settings](docs/screenshot-adjust.png)
+
+**3. Result:** the finished picture, ready to export.
+
+![The Result view: names, links, emails, phone numbers and logos blurred](docs/screenshot-result.png)
+
+*(These show a made-up board with fictional clients. It comes with the app: Help > Try the demo.)*
+
 ## Quick start (Windows)
 
 1. On this page click the green **Code** button, then **Download ZIP**.
