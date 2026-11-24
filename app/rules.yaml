@@ -25,7 +25,8 @@ detect:
   handle: true          # @username
   messenger: true       # "Skype: ...", "WhatsApp: ...", "Telegram: ...", LinkedIn:/Instagram: ...
   qr: true              # QR codes (can carry contact details; OCR can't read them)
-  pictures: false       # cover embedded photos/screenshots (any large image, sensitive or not)
+  pictures: true        # cover embedded photos/screenshots (any large image, sensitive or not). On by
+                        # default; untick it if a screenshot is mostly one big picture you want to keep.
 
 # Names that identify a client: companies, brands, people, project codenames. Add yours in the
 # Names tab (or here). Case-insensitive; terms under 4 characters match whole words only.

@@ -15,7 +15,7 @@ personal rules are read from ~/.redacteasy/rules.yaml (falling back to the bundl
 What gets redacted is decided by rules.yaml: built-in detectors (URLs, domains,
 emails, phones, IPs, @handles, messenger IDs, obfuscated emails, QR codes), your own
 terms and regexes, fixed screen regions, logo/avatar images matched by template,
-and (optionally) embedded photos/screenshots.
+and embedded photos/screenshots.
 
 Look: `action` (default blur) is used for names, pictures, logos and regions;
 `contact_action` (default blur) is used for contact details (emails, phones, URLs, handles, QR codes).
@@ -115,7 +115,7 @@ DEFAULTS = {
     "ocr_min_score": 0.3,
     "fuzzy": 0.85,
     "detect": {"url": True, "domain": True, "domain_strict": True, "email": True, "obfuscated": True,
-               "phone": True, "ip": True, "handle": True, "messenger": True, "qr": True, "pictures": False},
+               "phone": True, "ip": True, "handle": True, "messenger": True, "qr": True, "pictures": True},
     "terms": [],
     "patterns": [],
     "allow": [],

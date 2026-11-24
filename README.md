@@ -64,7 +64,8 @@ There are two modes. Switch with **Easy / Advanced** at the top of the window; r
 
 ### Easy mode (the default): open it, and it's done
 1. Type the **client names** to hide, one per line (companies, brands, people). Emails, links, phone numbers,
-   @handles and QR codes are found automatically. Your names are saved by themselves.
+   @handles, QR codes and pictures inside the screenshot are found automatically. Your names are saved by
+   themselves.
 2. **Open images** (Ctrl+O), or take a screenshot with Windows key + Shift + S and click **Paste** (Ctrl+V).
 3. That's it: the picture is covered, **saved** to `redacteasy-out` in your user folder, and **copied to your
    clipboard**, ready to paste into a chat, email or document. Look at the picture before you share it.
