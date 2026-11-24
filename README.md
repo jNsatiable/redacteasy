@@ -80,6 +80,12 @@ Delete the redacteasy folder, then (optional) these three folders in your user a
 `%LOCALAPPDATA%\redacteasy` (the downloaded components), `%USERPROFILE%\.redacteasy` (your rules) and
 `%USERPROFILE%\redacteasy-out` (exported pictures).
 
+## License
+
+[MIT](LICENSE) - free to use, copy and modify, provided "as is" with no warranty. That matters here: the tool can
+miss sensitive text, so check every result yourself. The components that setup downloads are not part of this
+project; they come from pypi.org and keep their own licences (MIT, BSD, Apache or MPL).
+
 ---
 
 ## For developers
