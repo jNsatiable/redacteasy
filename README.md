@@ -19,7 +19,7 @@ finds the sensitive details with OCR, **blurs them or covers them with a solid c
 to your clipboard. Everything runs **on your own computer, offline**: your screenshots are never uploaded, and
 there is no account, no subscription and no API key.
 
-**Jump to:** [Quick start](#quick-start-windows) | [How to use it](#how-to-use-it) | [FAQ](#faq) | [Is it private?](#is-it-private) | [Troubleshooting](#troubleshooting) | [License](#license)
+**Jump to:** [Quick start](#quick-start-windows) | [How to use it](#how-to-use-it) | [FAQ](#faq) | [Is it private?](#is-it-private) | [Troubleshooting](#troubleshooting) | [Credits](#credits) | [License](#license)
 
 ## What it hides
 
@@ -231,6 +231,11 @@ problems: see [SECURITY.md](SECURITY.md).
 Delete the redacteasy folder, then (optional) these three folders in your user area:
 `%LOCALAPPDATA%\redacteasy` (the downloaded components), `%USERPROFILE%\.redacteasy` (your rules) and
 `%USERPROFILE%\redacteasy-out` (exported pictures).
+
+## Credits
+
+Created by [Joefer Traya](https://github.com/jNsatiable) and built with [Claude Code](https://claude.com/claude-code),
+Anthropic's AI coding assistant.
 
 ## License
 
