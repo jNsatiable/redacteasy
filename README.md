@@ -1,13 +1,55 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
-    <img src="docs/logo.png" alt="redacteasy" width="440">
+    <img src="docs/logo.png" alt="redacteasy - free screenshot redaction tool" width="440">
   </picture>
 </h1>
 
-**Hide client names, emails, links, phone numbers and logos in a screenshot - before you share it.**
-Open a picture, see what will be covered, click to adjust, export. It runs on your own computer:
-your images are never uploaded.
+<p align="center"><strong>Blur or redact client names, emails, phone numbers, links and logos in screenshots - automatically, offline, in one click.</strong></p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows-0078D6">
+  <img alt="Python 3.9 or newer" src="https://img.shields.io/badge/python-3.9%2B-3776AB">
+  <img alt="Works offline, nothing is uploaded" src="https://img.shields.io/badge/offline-nothing%20uploaded-FF2D78">
+</p>
+
+**redacteasy** is a free, open-source **screenshot redaction tool for Windows**. Open or paste a screenshot, and it
+finds the sensitive details with OCR, **blurs them or covers them with a solid colour box**, and copies the safe picture
+to your clipboard. Everything runs **on your own computer, offline**: your screenshots are never uploaded, and
+there is no account, no subscription and no API key.
+
+**Jump to:** [Quick start](#quick-start-windows) | [How to use it](#how-to-use-it) | [FAQ](#faq) | [Is it private?](#is-it-private) | [Troubleshooting](#troubleshooting) | [License](#license)
+
+## What it hides
+
+- **Client, company and people names** - you list them once, and they are remembered.
+- **Email addresses**, including disguised ones like `name (at) site (dot) com`.
+- **Phone numbers**, **web links and domains**, **IP addresses** and **@handles**.
+- **Messenger IDs** (Skype, WhatsApp, Telegram and similar).
+- **QR codes**, **logos** (you show it a logo once) and **pictures embedded inside** the screenshot.
+- **Anything else you can describe** with your own patterns, plus fixed areas you can cover on every image.
+
+## Who it's for
+
+Anyone who shares screenshots and needs to **hide private or client information first**:
+
+- Freelancers, designers and agencies showing work or progress to one client without revealing another.
+- Portfolio pages, case studies and work samples where the client must stay anonymous.
+- Support, QA and development teams writing bug reports and tickets without leaking customer data.
+- Documentation, tutorials, training material and forum or social posts.
+- Freelance platforms and marketplaces that ask you to keep contact details private until a contract starts.
+
+## Why use redacteasy
+
+- **Automatic.** It finds names, emails, phone numbers, links and more for you instead of you drawing boxes by hand.
+- **Two modes.** **Easy** is "open or paste, and it's done". **Advanced** gives you every setting, a live preview, and
+  full manual control.
+- **You choose the look.** Blur, pixelate, or a solid box in any colour.
+- **Private by design.** Offline, no uploads, no tracking. Exported pictures carry no hidden metadata.
+- **It tells you what it did.** The Review view shows exactly what will be covered; click to keep something visible
+  or drag to cover something yourself.
+- **Free and open source** under the MIT licence.
 
 ## See it
 
@@ -15,24 +57,24 @@ your images are never uploaded.
 phone app, and it is the default.
 
 <p align="center">
-  <img src="docs/screenshot-easy.png" alt="Easy mode: the covered picture, a green 'Saved, copied to the clipboard' message, and big Open and Paste buttons" width="300">
+  <img src="docs/screenshot-easy.png" alt="Easy mode: the covered screenshot, a green 'Saved, copied to the clipboard' message, and big Open and Paste buttons" width="300">
 </p>
 
 **Advanced mode:** every setting, with a live preview.
 
 **1. Review:** pink areas are what will be covered. The settings are in the sections on the left.
 
-![Advanced mode, Review: pink boxes show what will be covered, with the settings on the left](docs/screenshot-review.png)
+![Advanced mode, Review: pink boxes show what will be covered in the screenshot, with the settings on the left](docs/screenshot-review.png)
 
 **2. Adjust:** click a pink area to leave it visible (it turns into a dashed outline), or drag to cover something
 yourself (blue). Here the contact details were switched to a solid blue box, which is why the **Box colour**
 setting appeared. (Settings only show when they apply.)
 
-![Adjusting: one area left visible, one drawn by hand, the look changed in the settings](docs/screenshot-adjust.png)
+![Adjusting the redaction: one area left visible, one drawn by hand, the look changed in the settings](docs/screenshot-adjust.png)
 
 **3. Result:** the finished picture, ready to export or copy.
 
-![Advanced mode, Result: names, links, emails, phone numbers and logos blurred](docs/screenshot-result.png)
+![Advanced mode, Result: names, links, emails, phone numbers and logos blurred in the screenshot](docs/screenshot-result.png)
 
 *(These show a made-up board with fictional clients. It comes with the app: ⋯ menu > Try the demo.)*
 
@@ -55,17 +97,22 @@ ticked, then double-click `Start redacteasy.bat` again.
 > **More info**, then **Run anyway**. `Start redacteasy.bat` is plain text; you can open it in Notepad and read it.
 > Drag pictures onto `Start redacteasy.bat` to open them straight away.
 
+<details>
+<summary><strong>Rather not run a .bat file? And what does it actually do?</strong></summary>
+
 **Rather not run a `.bat` file?** Double-click **`app\launcher.pyw`** instead. It does the same thing and needs the
 same Python. (The `.bat` only adds two conveniences: it picks a suitable Python version, and it shows a friendly
 message if Python is missing.)
 
-**What does `Start redacteasy.bat` actually do?** It is about 40 lines of plain text; open it in Notepad and read
+**What does `Start redacteasy.bat` actually do?** It is under 50 lines of plain text; open it in Notepad and read
 it before you run it. It only (1) looks for Python on your computer, (2) starts `app\launcher.pyw` with it, and
 (3) if there is no Python, prints a message and offers to open python.org. It downloads nothing, installs
 nothing, changes no settings, deletes nothing and does not need administrator rights. The one-time download of
 components is done later by `launcher.pyw`, only after you click the button. Windows shows a warning for any script
 you download from the internet; that is about where the file came from, not about this file, so run it only if
 you trust this project, and read the source first (it is all here, plain text).
+
+</details>
 
 ## How to use it
 
@@ -101,6 +148,48 @@ If a picture with that name already exists, redacteasy asks: **Replace it**, **S
 **Cancel** (when saving several: also **Skip this one** and **Replace all**). It never adds numbers to your file
 names by itself.
 
+## FAQ
+
+**How do I blur client names or emails in a screenshot?**
+Open the screenshot in redacteasy, type the client names once (emails, phone numbers and links are found for you),
+and it blurs or boxes them. See [How to use it](#how-to-use-it).
+
+**Is my screenshot uploaded anywhere?**
+No. Everything runs on your computer. The only download is the one-time setup of the software itself. See
+[Is it private?](#is-it-private).
+
+**Does it work offline?**
+Yes, once the one-time setup has finished. The text-recognition models are inside the downloaded package.
+
+**Is it free?**
+Yes. It is open source under the [MIT licence](LICENSE). No account, subscription or API key.
+
+**Does it work on Mac or Linux?**
+It is built and tested for **Windows**. The launcher is a Windows batch file, and copying to the clipboard is
+Windows-only. The Python code may run elsewhere, but that is untested.
+
+**Which files does it open?**
+Images: PNG, JPG, WEBP and BMP. It does not redact PDFs or video.
+
+**How does it find sensitive text?**
+It reads the text in the picture with OCR (the [RapidOCR](https://github.com/RapidAI/RapidOCR) engine), then matches
+it against patterns for emails, phone numbers, links and so on, and against the names you give it.
+
+**Can it miss something?**
+Yes. Text recognition is not perfect, so always check the Result view before you share a picture. A solid box is more
+foolproof than blur for tiny text.
+
+**Is blur safe, or can it be undone?**
+A strong blur of normal-sized text cannot be read back, but a light blur on tiny text can leave letter shapes.
+redacteasy's default is fairly strong; for the most sensitive details choose a solid box or raise the blur strength
+in Advanced mode (Look section).
+
+**Does it remove hidden metadata (location, camera)?**
+Exported pictures are re-encoded from the pixels, so no metadata is carried over.
+
+**Which languages can it read?**
+It is tested on English text. Other languages are untested.
+
 ## Is it private?
 
 Yes. Everything happens on your computer. The OCR models are inside the downloaded package, so reading
@@ -115,7 +204,7 @@ Your rules (they may contain real client names) are saved in `.redacteasy` in yo
 this app folder. If you export or save into a folder that syncs to the cloud (Google Drive, OneDrive,
 Dropbox ...), redacteasy warns you first.
 
-## When something goes wrong
+## Troubleshooting
 
 | What you see | What to do |
 |---|---|
@@ -129,6 +218,13 @@ Dropbox ...), redacteasy warns you first.
 
 **It is not perfect.** Reading text from pictures can miss or misread things, so always check the Result view
 before you share anything. A solid box is more foolproof than blur for tiny text (the Look section in Advanced mode).
+
+## Reporting a problem
+
+Found a bug, or a kind of text it misses? Please [open an issue](https://github.com/jNsatiable/redacteasy/issues).
+**Do not attach a screenshot that still shows real client or personal information** - this is a public page. Redact
+it first (with redacteasy), or describe what is on it ("a phone number in a table cell, small grey text"). Security
+problems: see [SECURITY.md](SECURITY.md).
 
 ## Uninstall
 
@@ -148,7 +244,8 @@ project; they come from pypi.org and keep their own licences (MIT, BSD, Apache o
 
 Layout: `Start redacteasy.bat` -> `app/launcher.pyw` (checks/installs libraries into
 `%LOCALAPPDATA%\redacteasy\libs-pyXY`, then runs `app/redacteasy_gui.py`). Core logic is in
-`app/redacteasy.py`; the GUI reuses it, so the command line and the GUI always behave the same.
+`app/redacteasy.py`; the GUI reuses it, so the command line and the GUI always behave the same. See
+[CONTRIBUTING.md](CONTRIBUTING.md) to help.
 
 ```powershell
 pip install -r requirements.txt
